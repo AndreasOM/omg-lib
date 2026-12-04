@@ -34,8 +34,8 @@ func open_dialog( id: int, duration: float ) -> Dialog:
 	var ps: PackedScene = self._dialog_scenes.get( id, null )
 	d = ps.instantiate() as Dialog
 	d.id = id
-	d.opened.connect( _on_dialog_opened )
-	d.closed.connect( _on_dialog_closed )
+	d.on_opened.connect( self._on_dialog_opened )
+	d.on_closed.connect( self._on_dialog_closed )
 	self._dialogs[ id ] = d
 	self.dialog_container.add_child( d )
 	d.open( duration )
