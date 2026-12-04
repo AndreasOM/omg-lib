@@ -49,9 +49,13 @@ func close( _duration: float ) -> void:
 # Lifecycle step: the dialog started to open.
 func opening() -> void:
 	match self._state:
-		State.CLOSED, State.CLOSING:
+		State.CLOSED:
 			pass
-		_:
+		State.CLOSING:
+			pass
+		State.OPENING:
+			self._warn_unexpected_step( "opening" )
+		State.OPEN:
 			self._warn_unexpected_step( "opening" )
 	self._set_state( State.OPENING )
 	self.on_opening.emit( self )
@@ -61,7 +65,11 @@ func opened() -> void:
 	match self._state:
 		State.OPENING:
 			pass
-		_:
+		State.CLOSED:
+			self._warn_unexpected_step( "opened" )
+		State.OPEN:
+			self._warn_unexpected_step( "opened" )
+		State.CLOSING:
 			self._warn_unexpected_step( "opened" )
 	self._set_state( State.OPEN )
 	self.on_opened.emit( self )
@@ -69,9 +77,13 @@ func opened() -> void:
 # Lifecycle step: the dialog started to close.
 func closing() -> void:
 	match self._state:
-		State.OPEN, State.OPENING:
+		State.OPEN:
 			pass
-		_:
+		State.OPENING:
+			pass
+		State.CLOSED:
+			self._warn_unexpected_step( "closing" )
+		State.CLOSING:
 			self._warn_unexpected_step( "closing" )
 	self._set_state( State.CLOSING )
 	self.on_closing.emit( self )
@@ -81,7 +93,11 @@ func closed() -> void:
 	match self._state:
 		State.CLOSING:
 			pass
-		_:
+		State.CLOSED:
+			self._warn_unexpected_step( "closed" )
+		State.OPENING:
+			self._warn_unexpected_step( "closed" )
+		State.OPEN:
 			self._warn_unexpected_step( "closed" )
 	self._set_state( State.CLOSED )
 	self.on_closed.emit( self )
