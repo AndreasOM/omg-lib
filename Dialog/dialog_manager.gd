@@ -1,6 +1,11 @@
 class_name DialogManager
 extends Node
 
+enum Request {
+	CANCEL,
+	CONFIRM,
+}
+
 @export var dialog_container: MarginContainer = null
 @export var front_dialog_container: MarginContainer = null
 
@@ -105,6 +110,75 @@ func toggle_dialog( id: int, duration: float ) -> void:
 			d.close( duration )
 		_:
 			pass
+
+# Offers a cancel request to the dialogs, front to back. Returns true when a dialog took it.
+func cancel_dialogs() -> bool:
+	return self._offer_request( Request.CANCEL )
+
+# Offers a confirm request to the dialogs, front to back. Returns true when a dialog took it.
+func confirm_dialogs() -> bool:
+	return self._offer_request( Request.CONFIRM )
+
+# Offers the request to the dialogs, front container first. Stops at the first dialog that takes it.
+func _offer_request( request: DialogManager.Request ) -> bool:
+	if self.front_dialog_container != null:
+		if self._offer_request_in_container( self.front_dialog_container, request ):
+			return true
+	return self._offer_request_in_container( self.dialog_container, request )
+
+# Offers the request to the dialogs of the container, last child first.
+# Stops at the first dialog that takes it.
+func _offer_request_in_container( container: MarginContainer, request: DialogManager.Request ) -> bool:
+	var d: Dialog = self._find_last_dialog( container )
+	while d != null:
+		var before: Dialog = self._find_dialog_before( container, d )
+		if self._offer_request_to_dialog( d, request ):
+			return true
+		if d.get_parent() == container:
+			d = self._find_dialog_before( container, d )
+			continue
+		# The dialog removed itself while it was asked.
+		if before == null:
+			return false
+		if before.get_parent() != container:
+			return false
+		d = before
+	return false
+
+func _offer_request_to_dialog( dialog: Dialog, request: DialogManager.Request ) -> bool:
+	match request:
+		Request.CANCEL:
+			return dialog.cancel()
+		Request.CONFIRM:
+			return dialog.confirm()
+		_:
+			return false
+
+# Returns the last dialog of the container, null when it has none.
+func _find_last_dialog( container: MarginContainer ) -> Dialog:
+	var count: int = container.get_child_count()
+	if count == 0:
+		return null
+	return self._find_dialog_at_or_before( container, count - 1 )
+
+# Returns the nearest dialog before the given one in the container, null when there is none.
+func _find_dialog_before( container: MarginContainer, dialog: Dialog ) -> Dialog:
+	if dialog.get_parent() != container:
+		return null
+	var index: int = dialog.get_index()
+	if index == 0:
+		return null
+	return self._find_dialog_at_or_before( container, index - 1 )
+
+# Returns the nearest dialog at or before the index, null when there is none.
+func _find_dialog_at_or_before( container: MarginContainer, index: int ) -> Dialog:
+	var i: int = index
+	while i >= 0:
+		var d: Dialog = container.get_child( i ) as Dialog
+		if d != null:
+			return d
+		i -= 1
+	return null
 
 func find_dialog( id: int ) -> Dialog:
 	return self._dialogs.get( id, null )

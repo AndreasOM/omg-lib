@@ -112,3 +112,11 @@ func _set_state( new_state: Dialog.State ) -> void:
 func _warn_unexpected_step( step: String ) -> void:
 	var state_name: String = State.keys()[ self._state ]
 	push_warning( "[Dialog] %d: Step %s in state %s" % [ self.id, step, state_name ] )
+
+# Handles a cancel request. Returns true when the dialog took it.
+func cancel() -> bool:
+	return false
+
+# Handles a confirm request. Returns true when the dialog took it.
+func confirm() -> bool:
+	return false
