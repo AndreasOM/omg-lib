@@ -88,6 +88,24 @@ func _container_for_dialog( dialog: Dialog ) -> MarginContainer:
 		_:
 			return self.dialog_container
 
+# Opens the dialog when it is closed or closing, closes it when it is open or opening.
+func toggle_dialog( id: int, duration: float ) -> void:
+	var d: Dialog = self._dialogs.get( id, null )
+	if d == null:
+		self.open_dialog( id, duration )
+		return
+	match d.get_state():
+		Dialog.State.CLOSED:
+			d.open( duration )
+		Dialog.State.CLOSING:
+			d.open( duration )
+		Dialog.State.OPENING:
+			d.close( duration )
+		Dialog.State.OPEN:
+			d.close( duration )
+		_:
+			pass
+
 func find_dialog( id: int ) -> Dialog:
 	return self._dialogs.get( id, null )
 
