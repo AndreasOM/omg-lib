@@ -17,6 +17,10 @@ enum State {
 var id: int = -1
 
 var _state: Dialog.State = State.CLOSED
+var _dialog_manager: DialogManager = null
+
+func set_dialog_manager( dialog_manager: DialogManager ) -> void:
+	self._dialog_manager = dialog_manager
 
 func get_state() -> Dialog.State:
 	return self._state

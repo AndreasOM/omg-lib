@@ -34,8 +34,14 @@ func open_dialog( id: int, duration: float ) -> Dialog:
 	var ps: PackedScene = self._dialog_scenes.get( id, null )
 	d = ps.instantiate() as Dialog
 	d.id = id
+	d.set_dialog_manager( self )
+	d.on_opening.connect( self._on_dialog_opening )
 	d.on_opened.connect( self._on_dialog_opened )
+	d.on_closing.connect( self._on_dialog_closing )
 	d.on_closed.connect( self._on_dialog_closed )
+	var on_state_changed: Callable = self._on_dialog_state_changed.bind( d )
+	d.state_changed.connect( on_state_changed )
+	self._setup_dialog( d )
 	self._dialogs[ id ] = d
 	self.dialog_container.add_child( d )
 	d.open( duration )
@@ -52,10 +58,44 @@ func close_dialog( id: int, duration: float ) -> void:
 func find_dialog( id: int ) -> Dialog:
 	return self._dialogs.get( id, null )
 
-func _on_dialog_opened( dialog: Dialog ) -> void:
+# Hook: a new dialog instance got its id and manager, and is not in the tree yet.
+func _setup_dialog( _dialog: Dialog ) -> void:
 	pass
 
+# Hook: a dialog started to open.
+func _dialog_opening( _dialog: Dialog ) -> void:
+	pass
+
+# Hook: a dialog is fully open.
+func _dialog_opened( _dialog: Dialog ) -> void:
+	pass
+
+# Hook: a dialog started to close.
+func _dialog_closing( _dialog: Dialog ) -> void:
+	pass
+
+# Hook: a dialog is fully closed, and is removed and freed right after.
+func _dialog_closed( _dialog: Dialog ) -> void:
+	pass
+
+# Hook: a dialog changed its state.
+func _dialog_state_changed( _dialog: Dialog, _new_state: Dialog.State, _old_state: Dialog.State ) -> void:
+	pass
+
+func _on_dialog_opening( dialog: Dialog ) -> void:
+	self._dialog_opening( dialog )
+
+func _on_dialog_opened( dialog: Dialog ) -> void:
+	self._dialog_opened( dialog )
+
+func _on_dialog_closing( dialog: Dialog ) -> void:
+	self._dialog_closing( dialog )
+
+func _on_dialog_state_changed( new_state: Dialog.State, old_state: Dialog.State, dialog: Dialog ) -> void:
+	self._dialog_state_changed( dialog, new_state, old_state )
+
 func _on_dialog_closed( dialog: Dialog ) -> void:
+	self._dialog_closed( dialog )
 	self._dialogs.erase( dialog.id )
 	dialog.get_parent().remove_child( dialog )
 	dialog.queue_free()
