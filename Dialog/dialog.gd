@@ -14,6 +14,13 @@ enum State {
 	CLOSING,
 }
 
+enum Layer {
+	NORMAL,
+	FRONT,
+}
+
+@export var layer: Dialog.Layer = Layer.NORMAL
+
 var id: int = -1
 
 var _state: Dialog.State = State.CLOSED

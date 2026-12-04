@@ -43,7 +43,8 @@ func open_dialog( id: int, duration: float ) -> Dialog:
 	d.state_changed.connect( on_state_changed )
 	self._setup_dialog( d )
 	self._dialogs[ id ] = d
-	self.dialog_container.add_child( d )
+	var container: MarginContainer = self._container_for_dialog( d )
+	container.add_child( d )
 	d.open( duration )
 		
 	return d
@@ -54,6 +55,17 @@ func close_dialog( id: int, duration: float ) -> void:
 		return
 		
 	d.close( duration )
+
+# Returns the container for the layer of the dialog.
+func _container_for_dialog( dialog: Dialog ) -> MarginContainer:
+	match dialog.layer:
+		Dialog.Layer.FRONT:
+			if self.front_dialog_container == null:
+				push_error( "[DialogManager] No front dialog container for %d, using the dialog container" % [ dialog.id ] )
+				return self.dialog_container
+			return self.front_dialog_container
+		_:
+			return self.dialog_container
 
 func find_dialog( id: int ) -> Dialog:
 	return self._dialogs.get( id, null )
