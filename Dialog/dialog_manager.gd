@@ -57,6 +57,7 @@ func open_dialog( id: int, duration: float ) -> Dialog:
 	d.state_changed.connect( on_state_changed )
 	self._setup_dialog( d )
 	self._dialogs[ id ] = d
+	d.initialise()
 	var container: MarginContainer = self._container_for_dialog( d )
 	container.add_child( d )
 	d.open( duration )
@@ -88,6 +89,8 @@ func is_dialog_open( id: int ) -> bool:
 			return false
 		Dialog.State.OPENING:
 			return false
+		Dialog.State.UNINITIALISED:
+			return false
 		_:
 			return false
 
@@ -117,6 +120,8 @@ func toggle_dialog( id: int, duration: float ) -> void:
 			d.close( duration )
 		Dialog.State.OPEN:
 			d.close( duration )
+		Dialog.State.UNINITIALISED:
+			d.open( duration )
 		_:
 			pass
 
@@ -192,7 +197,7 @@ func _find_dialog_at_or_before( container: MarginContainer, index: int ) -> Dial
 func find_dialog( id: int ) -> Dialog:
 	return self._dialogs.get( id, null )
 
-# Hook: a new dialog instance got its id and manager, and is not in the tree yet.
+# Hook: a new dialog instance got its id and manager, and is not initialised and not in the tree yet.
 func _setup_dialog( _dialog: Dialog ) -> void:
 	pass
 
@@ -208,7 +213,7 @@ func _dialog_opened( _dialog: Dialog ) -> void:
 func _dialog_closing( _dialog: Dialog ) -> void:
 	pass
 
-# Hook: a dialog is fully closed, and is removed and freed right after.
+# Hook: a dialog is fully closed, and is removed, shut down and freed right after.
 func _dialog_closed( _dialog: Dialog ) -> void:
 	pass
 
@@ -232,4 +237,5 @@ func _on_dialog_closed( dialog: Dialog ) -> void:
 	self._dialog_closed( dialog )
 	self._dialogs.erase( dialog.id )
 	dialog.get_parent().remove_child( dialog )
+	dialog.shutdown()
 	dialog.queue_free()

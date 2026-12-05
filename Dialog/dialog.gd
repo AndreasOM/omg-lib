@@ -8,6 +8,7 @@ signal on_closed( dialog: Dialog )
 signal state_changed( new_state: Dialog.State, old_state: Dialog.State )
 
 enum State {
+	UNINITIALISED,
 	CLOSED,
 	OPENING,
 	OPEN,
@@ -23,7 +24,7 @@ enum Layer {
 
 var id: int = -1
 
-var _state: Dialog.State = State.CLOSED
+var _state: Dialog.State = State.UNINITIALISED
 var _dialog_manager: DialogManager = null
 
 func set_dialog_manager( dialog_manager: DialogManager ) -> void:
@@ -31,6 +32,47 @@ func set_dialog_manager( dialog_manager: DialogManager ) -> void:
 
 func get_state() -> Dialog.State:
 	return self._state
+
+# Lifecycle step: takes the dialog from uninitialised to closed. Runs before the dialog enters the tree.
+func initialise() -> void:
+	match self._state:
+		State.UNINITIALISED:
+			pass
+		State.CLOSED:
+			self._warn_unexpected_step( "initialise" )
+		State.OPENING:
+			self._warn_unexpected_step( "initialise" )
+		State.OPEN:
+			self._warn_unexpected_step( "initialise" )
+		State.CLOSING:
+			self._warn_unexpected_step( "initialise" )
+	self.visible = false
+	self._initialise()
+	self._set_state( State.CLOSED )
+
+# Lifecycle step: takes the dialog from closed to uninitialised. Runs after the dialog left the tree.
+func shutdown() -> void:
+	match self._state:
+		State.CLOSED:
+			pass
+		State.UNINITIALISED:
+			self._warn_unexpected_step( "shutdown" )
+		State.OPENING:
+			self._warn_unexpected_step( "shutdown" )
+		State.OPEN:
+			self._warn_unexpected_step( "shutdown" )
+		State.CLOSING:
+			self._warn_unexpected_step( "shutdown" )
+	self._shutdown()
+	self._set_state( State.UNINITIALISED )
+
+# Hook: the dialog is initialised, and is not in the tree yet.
+func _initialise() -> void:
+	pass
+
+# Hook: the dialog is shut down, and is not in the tree anymore.
+func _shutdown() -> void:
+	pass
 
 # Opens the dialog at once.
 func open( _duration: float ) -> void:
@@ -57,6 +99,8 @@ func opening() -> void:
 			self._warn_unexpected_step( "opening" )
 		State.OPEN:
 			self._warn_unexpected_step( "opening" )
+		State.UNINITIALISED:
+			self._warn_unexpected_step( "opening" )
 	self._set_state( State.OPENING )
 	self.on_opening.emit( self )
 
@@ -70,6 +114,8 @@ func opened() -> void:
 		State.OPEN:
 			self._warn_unexpected_step( "opened" )
 		State.CLOSING:
+			self._warn_unexpected_step( "opened" )
+		State.UNINITIALISED:
 			self._warn_unexpected_step( "opened" )
 	self._set_state( State.OPEN )
 	self.on_opened.emit( self )
@@ -85,6 +131,8 @@ func closing() -> void:
 			self._warn_unexpected_step( "closing" )
 		State.CLOSING:
 			self._warn_unexpected_step( "closing" )
+		State.UNINITIALISED:
+			self._warn_unexpected_step( "closing" )
 	self._set_state( State.CLOSING )
 	self.on_closing.emit( self )
 
@@ -98,6 +146,8 @@ func closed() -> void:
 		State.OPENING:
 			self._warn_unexpected_step( "closed" )
 		State.OPEN:
+			self._warn_unexpected_step( "closed" )
+		State.UNINITIALISED:
 			self._warn_unexpected_step( "closed" )
 	self._set_state( State.CLOSED )
 	self.on_closed.emit( self )
