@@ -1,7 +1,14 @@
 extends Node
 class_name OmgCanvasItemAlphaFader
 
+enum StartState {
+	FROM_TARGET,
+	FADED_OUT,
+}
+
 @export var target_path: NodePath = ".."
+# State the fader puts its target into when it gets ready.
+@export var start_state: OmgCanvasItemAlphaFader.StartState = StartState.FROM_TARGET
 var _target: CanvasItem = null
 var _control_target: Control = null
 var _initial_mouse_filter: int = Control.MOUSE_FILTER_IGNORE
@@ -24,9 +31,17 @@ func _ready() -> void:
 	_control_target = _target if _target is Control else null
 	if _control_target:
 		_initial_mouse_filter = _control_target.mouse_filter
-	# initialize alpha and visibility
-	# _target.modulate.a = _alpha
-	self._alpha = _target.modulate.a
+	match self.start_state:
+		StartState.FROM_TARGET:
+			self._alpha = self._target.modulate.a
+		StartState.FADED_OUT:
+			self._alpha = 0.0
+			self._target.modulate.a = self._alpha
+			self._target.visible = false
+			if self._control_target:
+				self._control_target.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_:
+			push_error( "%s: OmgCanvasItemAlphaFader unknown start state: %d" % [ self.name, self.start_state ] )
 	set_process(true)
 
 func _process(delta: float) -> void:
