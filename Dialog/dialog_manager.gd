@@ -23,9 +23,18 @@ func preload_dialog( id: int, path: String ) -> bool:
 		print_rich("[color=red][DialogManager] Failed to load %d -> %s" % [ id, path ] )
 		return false
 	
-	self._dialog_scenes[ id ] = ds 
-	
+	self.register_dialog_scene( id, ds )
+
 	return true
+
+# Registers an already loaded scene as the scene of the dialog id.
+func register_dialog_scene( id: int, scene: PackedScene ) -> void:
+	if scene == null:
+		push_error( "[DialogManager] No scene given for dialog %d" % [ id ] )
+		return
+	if self._dialog_scenes.has( id ):
+		push_warning( "[DialogManager] Scene for dialog %d was already registered, replacing it" % [ id ] )
+	self._dialog_scenes[ id ] = scene
 
 func open_dialog( id: int, duration: float ) -> Dialog:
 		
