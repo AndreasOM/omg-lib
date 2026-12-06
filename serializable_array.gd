@@ -66,6 +66,17 @@ func erase( value: Variant ) -> void:
 func remove_at( idx: int ) -> void:
 	self._data.remove_at( idx )
 
+# Keeps the entries the callable returns true for and removes the others. The order stays.
+func retain( keep: Callable ) -> void:
+	var write: int = 0
+	for read in range( 0, self._data.size() ):
+		var v: Variant = self._data[ read ]
+		if !keep.call( v ):
+			continue
+		self._data[ write ] = v
+		write += 1
+	self._data.resize( write )
+
 func get_entry( idx: int ) -> Variant:
 	return _data.get( idx )
 	
