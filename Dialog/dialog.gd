@@ -88,7 +88,7 @@ func close( _duration: float ) -> void:
 	# self.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	self.closed()
 
-# Lifecycle step: the dialog started to open.
+# Lifecycle step: the dialog started to open. Does nothing when it is opening or open already.
 func opening() -> void:
 	match self._state:
 		State.CLOSED:
@@ -96,15 +96,15 @@ func opening() -> void:
 		State.CLOSING:
 			pass
 		State.OPENING:
-			self._warn_unexpected_step( "opening" )
+			return
 		State.OPEN:
-			self._warn_unexpected_step( "opening" )
+			return
 		State.UNINITIALISED:
 			self._warn_unexpected_step( "opening" )
 	self._set_state( State.OPENING )
 	self.on_opening.emit( self )
 
-# Lifecycle step: the dialog is fully open.
+# Lifecycle step: the dialog is fully open. Does nothing when it is open already.
 func opened() -> void:
 	match self._state:
 		State.OPENING:
@@ -112,7 +112,7 @@ func opened() -> void:
 		State.CLOSED:
 			self._warn_unexpected_step( "opened" )
 		State.OPEN:
-			self._warn_unexpected_step( "opened" )
+			return
 		State.CLOSING:
 			self._warn_unexpected_step( "opened" )
 		State.UNINITIALISED:
@@ -120,7 +120,7 @@ func opened() -> void:
 	self._set_state( State.OPEN )
 	self.on_opened.emit( self )
 
-# Lifecycle step: the dialog started to close.
+# Lifecycle step: the dialog started to close. Does nothing when it is closing or closed already.
 func closing() -> void:
 	match self._state:
 		State.OPEN:
@@ -128,21 +128,21 @@ func closing() -> void:
 		State.OPENING:
 			pass
 		State.CLOSED:
-			self._warn_unexpected_step( "closing" )
+			return
 		State.CLOSING:
-			self._warn_unexpected_step( "closing" )
+			return
 		State.UNINITIALISED:
 			self._warn_unexpected_step( "closing" )
 	self._set_state( State.CLOSING )
 	self.on_closing.emit( self )
 
-# Lifecycle step: the dialog is fully closed.
+# Lifecycle step: the dialog is fully closed. Does nothing when it is closed already.
 func closed() -> void:
 	match self._state:
 		State.CLOSING:
 			pass
 		State.CLOSED:
-			self._warn_unexpected_step( "closed" )
+			return
 		State.OPENING:
 			self._warn_unexpected_step( "closed" )
 		State.OPEN:
