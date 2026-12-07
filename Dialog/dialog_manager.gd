@@ -133,6 +133,19 @@ func cancel_dialogs() -> bool:
 func confirm_dialogs() -> bool:
 	return self._offer_request( Request.CONFIRM )
 
+# Closes every dialog that agrees to be closed, unless a dialog refuses.
+# Returns false when a dialog refused, then no dialog is closed.
+func auto_close_dialogs( duration: float ) -> bool:
+	if self.front_dialog_container != null:
+		if self._has_auto_close_refuser( self.front_dialog_container ):
+			return false
+	if self._has_auto_close_refuser( self.dialog_container ):
+		return false
+	if self.front_dialog_container != null:
+		self._auto_close_in_container( self.front_dialog_container, duration )
+	self._auto_close_in_container( self.dialog_container, duration )
+	return true
+
 # Offers the request to the dialogs, front container first. Stops at the first dialog that takes it.
 func _offer_request( request: DialogManager.Request ) -> bool:
 	if self.front_dialog_container != null:
@@ -167,6 +180,66 @@ func _offer_request_to_dialog( dialog: Dialog, request: DialogManager.Request ) 
 			return dialog.confirm()
 		_:
 			return false
+
+# Returns what the dialog answers to an auto close. Dialogs that are not opening or open are kept.
+func _get_auto_close_of_dialog( dialog: Dialog ) -> Dialog.AutoClose:
+	match dialog.get_state():
+		Dialog.State.OPENING:
+			return dialog.get_auto_close()
+		Dialog.State.OPEN:
+			return dialog.get_auto_close()
+		Dialog.State.CLOSING:
+			return Dialog.AutoClose.KEEP
+		Dialog.State.CLOSED:
+			return Dialog.AutoClose.KEEP
+		Dialog.State.UNINITIALISED:
+			return Dialog.AutoClose.KEEP
+		_:
+			return Dialog.AutoClose.KEEP
+
+# Returns true when a dialog of the container refuses the auto close.
+func _has_auto_close_refuser( container: MarginContainer ) -> bool:
+	var d: Dialog = self._find_last_dialog( container )
+	while d != null:
+		var answer: Dialog.AutoClose = self._get_auto_close_of_dialog( d )
+		match answer:
+			Dialog.AutoClose.REFUSE:
+				return true
+			Dialog.AutoClose.CLOSE:
+				pass
+			Dialog.AutoClose.KEEP:
+				pass
+			_:
+				pass
+		d = self._find_dialog_before( container, d )
+	return false
+
+# Closes the dialogs of the container that agree to be closed, last child first.
+func _auto_close_in_container( container: MarginContainer, duration: float ) -> void:
+	var d: Dialog = self._find_last_dialog( container )
+	while d != null:
+		var before: Dialog = self._find_dialog_before( container, d )
+		var answer: Dialog.AutoClose = self._get_auto_close_of_dialog( d )
+		match answer:
+			Dialog.AutoClose.CLOSE:
+				d.close( duration )
+			Dialog.AutoClose.KEEP:
+				pass
+			Dialog.AutoClose.REFUSE:
+				pass
+			_:
+				pass
+		if d.get_parent() == container:
+			d = self._find_dialog_before( container, d )
+			continue
+		# The dialog was removed while it closed.
+		if before == null:
+			return
+		if before.get_parent() == container:
+			d = before
+			continue
+		# The dialog before it is gone as well. Starts again, dialogs that are closing already are skipped.
+		d = self._find_last_dialog( container )
 
 # Returns the last dialog of the container, null when it has none.
 func _find_last_dialog( container: MarginContainer ) -> Dialog:

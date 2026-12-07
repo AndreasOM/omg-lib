@@ -20,6 +20,12 @@ enum Layer {
 	FRONT,
 }
 
+enum AutoClose {
+	KEEP,
+	CLOSE,
+	REFUSE,
+}
+
 @export var layer: Dialog.Layer = Layer.NORMAL
 
 var id: int = -1
@@ -170,3 +176,7 @@ func cancel() -> bool:
 # Handles a confirm request. Returns true when the dialog took it.
 func confirm() -> bool:
 	return false
+
+# Returns what the dialog wants when all dialogs are asked to close.
+func get_auto_close() -> Dialog.AutoClose:
+	return AutoClose.KEEP
