@@ -114,6 +114,8 @@ func is_dialog_open( id: int ) -> bool:
 # Returns the container for the layer of the dialog.
 func _container_for_dialog( dialog: Dialog ) -> MarginContainer:
 	match dialog.layer:
+		Dialog.Layer.NORMAL:
+			return self.dialog_container
 		Dialog.Layer.FRONT:
 			if self.front_dialog_container == null:
 				push_error( "[DialogManager] No front dialog container for %d, using the dialog container" % [ dialog.id ] )
