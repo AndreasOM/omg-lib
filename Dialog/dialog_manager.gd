@@ -65,13 +65,13 @@ func open_dialog( id: int, duration: float ) -> Dialog:
 		
 	return d
 
-# Opens the dialog when it is closed. Does nothing in every other state.
+# Opens the dialog when it is closed or closing. Does nothing in every other state.
 func _open_closed_dialog( dialog: Dialog, duration: float ) -> void:
 	match dialog.get_state():
 		Dialog.State.CLOSED:
 			dialog.open( duration )
 		Dialog.State.CLOSING:
-			pass
+			dialog.open( duration )
 		Dialog.State.OPENING:
 			pass
 		Dialog.State.OPEN:
