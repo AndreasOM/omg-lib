@@ -98,7 +98,7 @@ func fade_out(duration: float) -> void:
 #			if c is Control:
 #				c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if duration > 0.0 && self._alpha > 0.0:
-		_alpha_speed = -_alpha / duration
+		self._alpha_speed = self._get_fade_out_speed( duration )
 		emit_signal("fading_out", duration)
 	else:
 		_alpha_speed = 0.0
@@ -107,6 +107,13 @@ func fade_out(duration: float) -> void:
 		_target.visible = false
 		emit_signal("fading_out", duration)
 		emit_signal("faded_out")
+
+# Returns the alpha speed for a fade out with the duration. A fade out that is already running is never slowed down.
+func _get_fade_out_speed( duration: float ) -> float:
+	if self._alpha_speed >= 0.0:
+		return -self._alpha / duration
+	var full_range_speed: float = -1.0 / duration
+	return minf( self._alpha_speed, full_range_speed )
 
 func toggle(duration: float) -> void:
 	if _alpha <= 0.0 or _alpha_speed < 0.0:
