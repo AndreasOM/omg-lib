@@ -73,6 +73,8 @@ func initialise() -> void:
 			self._warn_unexpected_step( "initialise" )
 		State.CLOSING:
 			self._warn_unexpected_step( "initialise" )
+		_:
+			self._warn_unexpected_step( "initialise" )
 	self.visible = false
 	self._initialise()
 	self._set_state( State.CLOSED )
@@ -89,6 +91,8 @@ func shutdown() -> void:
 		State.OPEN:
 			self._warn_unexpected_step( "shutdown" )
 		State.CLOSING:
+			self._warn_unexpected_step( "shutdown" )
+		_:
 			self._warn_unexpected_step( "shutdown" )
 	self._shutdown()
 	self._set_state( State.UNINITIALISED )
@@ -128,6 +132,8 @@ func opening() -> void:
 			return
 		State.UNINITIALISED:
 			self._warn_unexpected_step( "opening" )
+		_:
+			self._warn_unexpected_step( "opening" )
 	self._set_state( State.OPENING )
 	self.on_opening.emit( self )
 
@@ -143,6 +149,8 @@ func opened() -> void:
 		State.CLOSING:
 			self._warn_unexpected_step( "opened" )
 		State.UNINITIALISED:
+			self._warn_unexpected_step( "opened" )
+		_:
 			self._warn_unexpected_step( "opened" )
 	self._set_state( State.OPEN )
 	self.on_opened.emit( self )
@@ -160,6 +168,8 @@ func closing() -> void:
 			return
 		State.UNINITIALISED:
 			self._warn_unexpected_step( "closing" )
+		_:
+			self._warn_unexpected_step( "closing" )
 	self._set_state( State.CLOSING )
 	self.on_closing.emit( self )
 
@@ -175,6 +185,8 @@ func closed() -> void:
 		State.OPEN:
 			self._warn_unexpected_step( "closed" )
 		State.UNINITIALISED:
+			self._warn_unexpected_step( "closed" )
+		_:
 			self._warn_unexpected_step( "closed" )
 	self._set_state( State.CLOSED )
 	self.on_closed.emit( self )
