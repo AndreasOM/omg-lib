@@ -172,7 +172,11 @@ func _offer_request_in_container( container: MarginContainer, request: DialogMan
 		d = before
 	return false
 
+# Offers the request to the dialog. Returns true when the dialog took it.
+# A dialog that is not interactable is not asked.
 func _offer_request_to_dialog( dialog: Dialog, request: DialogManager.Request ) -> bool:
+	if !dialog.is_interactable():
+		return false
 	match request:
 		Request.CANCEL:
 			return dialog.cancel()
