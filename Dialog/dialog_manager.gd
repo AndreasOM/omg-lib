@@ -156,21 +156,26 @@ func _offer_request( request: DialogManager.Request ) -> bool:
 # Offers the request to the dialogs of the container, last child first.
 # Stops at the first dialog that takes it.
 func _offer_request_in_container( container: MarginContainer, request: DialogManager.Request ) -> bool:
-	var d: Dialog = self._find_last_dialog( container )
-	while d != null:
-		var before: Dialog = self._find_dialog_before( container, d )
-		if self._offer_request_to_dialog( d, request ):
+	var offer: Callable = self._offer_request_to_child.bind( request )
+	var result: ChildWalker.Result = ChildWalker.walk( container, ChildWalker.Direction.BACKWARD, offer )
+	match result:
+		ChildWalker.Result.STOPPED:
 			return true
-		if d.get_parent() == container:
-			d = self._find_dialog_before( container, d )
-			continue
-		# The dialog removed itself while it was asked.
-		if before == null:
+		ChildWalker.Result.COMPLETED:
 			return false
-		if before.get_parent() != container:
+		ChildWalker.Result.GAVE_UP:
 			return false
-		d = before
-	return false
+		_:
+			return false
+
+# Offers the request to the child when it is a dialog. Stops the walk when the dialog took it.
+func _offer_request_to_child( child: Node, request: DialogManager.Request ) -> ChildWalker.Next:
+	var dialog: Dialog = child as Dialog
+	if dialog == null:
+		return ChildWalker.Next.CONTINUE
+	if self._offer_request_to_dialog( dialog, request ):
+		return ChildWalker.Next.STOP
+	return ChildWalker.Next.CONTINUE
 
 # Offers the request to the dialog. Returns true when the dialog took it.
 # A dialog that is not interactable is not asked.
@@ -203,73 +208,54 @@ func _get_auto_close_of_dialog( dialog: Dialog ) -> Dialog.AutoClose:
 
 # Returns true when a dialog of the container refuses the auto close.
 func _has_auto_close_refuser( container: MarginContainer ) -> bool:
-	var d: Dialog = self._find_last_dialog( container )
-	while d != null:
-		var answer: Dialog.AutoClose = self._get_auto_close_of_dialog( d )
-		match answer:
-			Dialog.AutoClose.REFUSE:
-				return true
-			Dialog.AutoClose.CLOSE:
-				pass
-			Dialog.AutoClose.KEEP:
-				pass
-			_:
-				pass
-		d = self._find_dialog_before( container, d )
-	return false
+	var result: ChildWalker.Result = ChildWalker.walk( container, ChildWalker.Direction.BACKWARD, self._stop_at_auto_close_refuser )
+	match result:
+		ChildWalker.Result.STOPPED:
+			return true
+		ChildWalker.Result.COMPLETED:
+			return false
+		ChildWalker.Result.GAVE_UP:
+			return false
+		_:
+			return false
+
+# Stops the walk when the child is a dialog that refuses the auto close.
+func _stop_at_auto_close_refuser( child: Node ) -> ChildWalker.Next:
+	var dialog: Dialog = child as Dialog
+	if dialog == null:
+		return ChildWalker.Next.CONTINUE
+	var answer: Dialog.AutoClose = self._get_auto_close_of_dialog( dialog )
+	match answer:
+		Dialog.AutoClose.REFUSE:
+			return ChildWalker.Next.STOP
+		Dialog.AutoClose.CLOSE:
+			return ChildWalker.Next.CONTINUE
+		Dialog.AutoClose.KEEP:
+			return ChildWalker.Next.CONTINUE
+		_:
+			return ChildWalker.Next.CONTINUE
 
 # Closes the dialogs of the container that agree to be closed, last child first.
 func _auto_close_in_container( container: MarginContainer, duration: float ) -> void:
-	var d: Dialog = self._find_last_dialog( container )
-	while d != null:
-		var before: Dialog = self._find_dialog_before( container, d )
-		var answer: Dialog.AutoClose = self._get_auto_close_of_dialog( d )
-		match answer:
-			Dialog.AutoClose.CLOSE:
-				d.close( duration )
-			Dialog.AutoClose.KEEP:
-				pass
-			Dialog.AutoClose.REFUSE:
-				pass
-			_:
-				pass
-		if d.get_parent() == container:
-			d = self._find_dialog_before( container, d )
-			continue
-		# The dialog was removed while it closed.
-		if before == null:
-			return
-		if before.get_parent() == container:
-			d = before
-			continue
-		# The dialog before it is gone as well. Starts again, dialogs that are closing already are skipped.
-		d = self._find_last_dialog( container )
+	var close: Callable = self._auto_close_child.bind( duration )
+	ChildWalker.walk( container, ChildWalker.Direction.BACKWARD, close )
 
-# Returns the last dialog of the container, null when it has none.
-func _find_last_dialog( container: MarginContainer ) -> Dialog:
-	var count: int = container.get_child_count()
-	if count == 0:
-		return null
-	return self._find_dialog_at_or_before( container, count - 1 )
-
-# Returns the nearest dialog before the given one in the container, null when there is none.
-func _find_dialog_before( container: MarginContainer, dialog: Dialog ) -> Dialog:
-	if dialog.get_parent() != container:
-		return null
-	var index: int = dialog.get_index()
-	if index == 0:
-		return null
-	return self._find_dialog_at_or_before( container, index - 1 )
-
-# Returns the nearest dialog at or before the index, null when there is none.
-func _find_dialog_at_or_before( container: MarginContainer, index: int ) -> Dialog:
-	var i: int = index
-	while i >= 0:
-		var d: Dialog = container.get_child( i ) as Dialog
-		if d != null:
-			return d
-		i -= 1
-	return null
+# Closes the child when it is a dialog that agrees to be closed.
+func _auto_close_child( child: Node, duration: float ) -> ChildWalker.Next:
+	var dialog: Dialog = child as Dialog
+	if dialog == null:
+		return ChildWalker.Next.CONTINUE
+	var answer: Dialog.AutoClose = self._get_auto_close_of_dialog( dialog )
+	match answer:
+		Dialog.AutoClose.CLOSE:
+			dialog.close( duration )
+		Dialog.AutoClose.KEEP:
+			pass
+		Dialog.AutoClose.REFUSE:
+			pass
+		_:
+			pass
+	return ChildWalker.Next.CONTINUE
 
 func find_dialog( id: int ) -> Dialog:
 	return self._dialogs.get( id, null )
