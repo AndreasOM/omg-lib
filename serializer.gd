@@ -41,6 +41,12 @@ func save_file(path:String) -> bool:
 	
 	return true
 
+# Switches to reading the data written so far, from its start.
+func rewind_for_reading() -> void:
+	self._data.resize( self._pos )
+	self._pos = 0
+	self._mode = Mode.Read
+
 func ensure_space( c: int ) -> void:
 	var s = _data.size()
 	var p = self._pos
