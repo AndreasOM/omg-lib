@@ -77,7 +77,7 @@ func fade_in(duration: float) -> void:
 #		for c in _control_target.get_children():
 #			if c is Control:
 #				c.mouse_filter = Control.MOUSE_FILTER_STOP
-	if duration > 0.0:
+	if duration > 0.0 && self._alpha < 1.0:
 		_alpha_speed = (1.0 - _alpha) / duration
 		emit_signal("fading_in", duration)
 	else:
@@ -97,7 +97,7 @@ func fade_out(duration: float) -> void:
 #		for c in _control_target.get_children():
 #			if c is Control:
 #				c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if duration > 0.0:
+	if duration > 0.0 && self._alpha > 0.0:
 		_alpha_speed = -_alpha / duration
 		emit_signal("fading_out", duration)
 	else:
