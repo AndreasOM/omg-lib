@@ -26,7 +26,13 @@ enum AutoClose {
 	REFUSE,
 }
 
+enum Lifetime {
+	FREED_WHEN_CLOSED,
+	KEPT_WHEN_CLOSED,
+}
+
 @export var layer: Dialog.Layer = Layer.NORMAL
+@export var lifetime: Dialog.Lifetime = Lifetime.FREED_WHEN_CLOSED
 
 var id: int = -1
 

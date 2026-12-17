@@ -40,6 +40,7 @@ func open_dialog( id: int, duration: float ) -> Dialog:
 		
 	var d = self._dialogs.get( id, null )
 	if d != null:
+		self._open_closed_dialog( d, duration )
 		return d
 
 	if !self._dialog_scenes.has( id ):
@@ -63,6 +64,22 @@ func open_dialog( id: int, duration: float ) -> Dialog:
 	d.open( duration )
 		
 	return d
+
+# Opens the dialog when it is closed. Does nothing in every other state.
+func _open_closed_dialog( dialog: Dialog, duration: float ) -> void:
+	match dialog.get_state():
+		Dialog.State.CLOSED:
+			dialog.open( duration )
+		Dialog.State.CLOSING:
+			pass
+		Dialog.State.OPENING:
+			pass
+		Dialog.State.OPEN:
+			pass
+		Dialog.State.UNINITIALISED:
+			pass
+		_:
+			pass
 
 func close_dialog( id: int, duration: float ) -> void:
 	var d = self._dialogs.get( id, null )
@@ -276,7 +293,7 @@ func _dialog_opened( _dialog: Dialog ) -> void:
 func _dialog_closing( _dialog: Dialog ) -> void:
 	pass
 
-# Hook: a dialog is fully closed, and is removed, shut down and freed right after.
+# Hook: a dialog is fully closed. Unless it is kept when closed, it is removed, shut down and freed right after.
 func _dialog_closed( _dialog: Dialog ) -> void:
 	pass
 
@@ -298,6 +315,16 @@ func _on_dialog_state_changed( new_state: Dialog.State, old_state: Dialog.State,
 
 func _on_dialog_closed( dialog: Dialog ) -> void:
 	self._dialog_closed( dialog )
+	match dialog.lifetime:
+		Dialog.Lifetime.FREED_WHEN_CLOSED:
+			self._free_dialog( dialog )
+		Dialog.Lifetime.KEPT_WHEN_CLOSED:
+			pass
+		_:
+			pass
+
+# Removes the dialog from the manager and the tree, shuts it down and frees it.
+func _free_dialog( dialog: Dialog ) -> void:
 	self._dialogs.erase( dialog.id )
 	dialog.get_parent().remove_child( dialog )
 	dialog.shutdown()
