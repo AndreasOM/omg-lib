@@ -92,24 +92,12 @@ func close_dialog( id: int, duration: float ) -> void:
 func has_dialog( id: int ) -> bool:
 	return self._dialogs.has( id )
 
-# Returns true while the dialog is fully open or closing.
+# Returns true while the dialog is open or opening.
 func is_dialog_open( id: int ) -> bool:
 	var d: Dialog = self._dialogs.get( id, null )
 	if d == null:
 		return false
-	match d.get_state():
-		Dialog.State.OPEN:
-			return true
-		Dialog.State.CLOSING:
-			return true
-		Dialog.State.CLOSED:
-			return false
-		Dialog.State.OPENING:
-			return false
-		Dialog.State.UNINITIALISED:
-			return false
-		_:
-			return false
+	return d.is_open()
 
 # Returns the container for the layer of the dialog.
 func _container_for_dialog( dialog: Dialog ) -> MarginContainer:

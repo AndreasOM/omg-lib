@@ -45,8 +45,8 @@ func set_dialog_manager( dialog_manager: DialogManager ) -> void:
 func get_state() -> Dialog.State:
 	return self._state
 
-# Returns true while the dialog can be interacted with.
-func is_interactable() -> bool:
+# Returns true while the dialog is open or opening.
+func is_open() -> bool:
 	match self._state:
 		State.OPENING:
 			return true
@@ -59,6 +59,10 @@ func is_interactable() -> bool:
 		State.UNINITIALISED:
 			return false
 	return false
+
+# Returns true while the dialog can be interacted with.
+func is_interactable() -> bool:
+	return self.is_open()
 
 # Lifecycle step: takes the dialog from uninitialised to closed. Runs before the dialog enters the tree.
 func initialise() -> void:
